@@ -1,0 +1,522 @@
+{
+  "schema_version": 1,
+  "args": [
+    "serve"
+  ],
+  "contracts": [
+    {
+      "tool": "hands.cua",
+      "metadata_only": true,
+      "arguments": {},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "tool": "hands.opendive",
+      "metadata_only": true,
+      "arguments": {},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "tool": "hands.agent_s",
+      "metadata_only": true,
+      "arguments": {},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "tool": "hands.windows_mcp",
+      "metadata_only": true,
+      "arguments": {},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "tool": "hands.nexus",
+      "metadata_only": true,
+      "arguments": {},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "tool": "browser.playwright_mcp",
+      "metadata_only": true,
+      "arguments": {},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "tool": "browser.devtools_mcp",
+      "metadata_only": true,
+      "arguments": {},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "tool": "browser.aside",
+      "metadata_only": true,
+      "arguments": {},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "tool": "browser.browser_use",
+      "metadata_only": true,
+      "arguments": {},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "tool": "browser.stagehand",
+      "metadata_only": true,
+      "arguments": {},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "tool": "browser.skyvern",
+      "metadata_only": true,
+      "arguments": {},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "tool": "browser.nanobrowser",
+      "metadata_only": true,
+      "arguments": {},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "tool": "browser.lightpanda",
+      "metadata_only": true,
+      "arguments": {},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "tool": "browser.steel",
+      "metadata_only": true,
+      "arguments": {},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "tool": "browser.playwright_headless",
+      "metadata_only": true,
+      "arguments": {},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "tool": "screen.sharex",
+      "arguments": {},
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "ok",
+          "probe",
+          "tool"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "probe": {
+            "const": true
+          },
+          "tool": {
+            "const": "screen.sharex"
+          }
+        }
+      }
+    },
+    {
+      "tool": "screen.flameshot",
+      "arguments": {},
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "ok",
+          "probe",
+          "tool"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "probe": {
+            "const": true
+          },
+          "tool": {
+            "const": "screen.flameshot"
+          }
+        }
+      }
+    },
+    {
+      "tool": "screen.grim",
+      "arguments": {},
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "ok",
+          "probe",
+          "tool"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "probe": {
+            "const": true
+          },
+          "tool": {
+            "const": "screen.grim"
+          }
+        }
+      }
+    },
+    {
+      "tool": "screen.scrot",
+      "arguments": {},
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "ok",
+          "probe",
+          "tool"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "probe": {
+            "const": true
+          },
+          "tool": {
+            "const": "screen.scrot"
+          }
+        }
+      }
+    },
+    {
+      "tool": "screen.maim",
+      "arguments": {},
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "ok",
+          "probe",
+          "tool"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "probe": {
+            "const": true
+          },
+          "tool": {
+            "const": "screen.maim"
+          }
+        }
+      }
+    },
+    {
+      "tool": "screen.shot_scraper",
+      "arguments": {},
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "ok",
+          "probe",
+          "tool"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "probe": {
+            "const": true
+          },
+          "tool": {
+            "const": "screen.shot_scraper"
+          }
+        }
+      }
+    },
+    {
+      "tool": "screen.playwright",
+      "arguments": {},
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "ok",
+          "probe",
+          "tool"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "probe": {
+            "const": true
+          },
+          "tool": {
+            "const": "screen.playwright"
+          }
+        }
+      }
+    },
+    {
+      "tool": "screen.xcap",
+      "arguments": {},
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "ok",
+          "probe",
+          "tool"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "probe": {
+            "const": true
+          },
+          "tool": {
+            "const": "screen.xcap"
+          }
+        }
+      }
+    }
+  ]
+}
