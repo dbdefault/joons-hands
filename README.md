@@ -43,3 +43,11 @@ joons-hands serve   # MCP over stdio
 ```
 
 MIT license. Rust edition 2024.
+
+## Mixed tool contracts
+
+State-changing tools are declared `metadata_only` in `module.json` with their
+exact `input_schema`; live annotations set readOnlyHint false and
+destructiveHint true, and probes never invoke them. Read-only tools answer
+`JOONS_CONTRACT_PROBE=1` with an isolated probe response and execute no live
+program. Run `joons-developer check --server target/release/joons-hands --contract hands.contract.json --module module.json` (append `.exe` on Windows).
