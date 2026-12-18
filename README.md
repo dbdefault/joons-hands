@@ -1,0 +1,45 @@
+# JOONS Hands 261218
+
+JOONS 3.0 module for browser control, computer control, and
+screenshots. Every pure open-source program is exposed as its
+own MCP tool and called as-is: no merging, no ranking, no
+custom judgment code. Output (exit code, stdout, stderr) is
+returned unchanged.
+
+## Tools
+
+Computer control: `hands.cua` (background, does not take cursor
+or focus), `hands.opendive`, `hands.agent_s`, `hands.windows_mcp`,
+`hands.nexus`.
+
+Browser: `browser.playwright_mcp`, `browser.devtools_mcp`,
+`browser.aside`, `browser.browser_use`, `browser.stagehand`,
+`browser.skyvern`, `browser.nanobrowser`.
+
+Headless server browser: `browser.lightpanda`, `browser.steel`,
+`browser.playwright_headless`.
+
+Screenshot: `screen.sharex`, `screen.flameshot` (Windows),
+`screen.grim`, `screen.scrot`, `screen.maim` (Linux),
+`screen.shot_scraper`, `screen.playwright`, `screen.xcap`.
+
+## Rules
+
+- State-changing tools require user approval: pass
+  `confirm: true` only after the user approves.
+- Arguments are passed one by one, never joined into a shell
+  string.
+- A missing program errors by name. Set
+  `JOONS_HANDS_<NAME>_CMD` to its path if it is not on PATH.
+- Installing the pure programs is out of scope for this module.
+
+## Usage
+
+```
+joons-hands list
+joons-hands run screen.flameshot -- full -p shot.png
+joons-hands run hands.cua --confirm -- <args>
+joons-hands serve   # MCP over stdio
+```
+
+MIT license. Rust edition 2024.
