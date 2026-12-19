@@ -33,6 +33,26 @@ Screenshot: `screen.sharex`, `screen.flameshot` (Windows),
   `JOONS_HANDS_<NAME>_CMD` to its path if it is not on PATH.
 - Installing the pure programs is out of scope for this module.
 
+## Playwright setup
+
+The Playwright tools only wrap the installed programs; both the
+CLI and its browser binaries must exist on the host that runs
+joons-hands (a missing program or browser errors by name):
+
+```
+npm install -g playwright @playwright/mcp
+playwright install chromium        # Windows / macOS
+playwright install --with-deps chromium   # Linux server
+```
+
+If the service account PATH does not include the npm global bin
+directory, set `JOONS_HANDS_PLAYWRIGHT_CMD`,
+`JOONS_HANDS_PLAYWRIGHT_SHOT_CMD` and
+`JOONS_HANDS_PLAYWRIGHT_MCP_CMD` to the absolute program paths in
+the module environment. Verify with `playwright --version`,
+`playwright-mcp --version` and a `screen.playwright` screenshot
+call before relying on the browser tools.
+
 ## Usage
 
 ```
