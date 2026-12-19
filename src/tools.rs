@@ -70,7 +70,7 @@ pub const PROGRAMS: &[Program] = &[
         name: "Playwright MCP",
         command: "playwright-mcp",
         env_key: "JOONS_HANDS_PLAYWRIGHT_MCP_CMD",
-        description: "Browser control via Microsoft Playwright MCP.",
+        description: "Browser control via Microsoft Playwright MCP (playwright-mcp program; requires @playwright/mcp installed, set JOONS_HANDS_PLAYWRIGHT_MCP_CMD if not on PATH).",
         read_only: false,
     },
     Program {
@@ -142,7 +142,7 @@ pub const PROGRAMS: &[Program] = &[
         name: "Playwright (headless)",
         command: "playwright",
         env_key: "JOONS_HANDS_PLAYWRIGHT_CMD",
-        description: "Headless Playwright browser automation.",
+        description: "Headless Playwright CLI (playwright program; requires playwright installed plus browsers via playwright install).",
         read_only: false,
     },
     Program {
@@ -198,7 +198,7 @@ pub const PROGRAMS: &[Program] = &[
         name: "Playwright screenshot",
         command: "playwright",
         env_key: "JOONS_HANDS_PLAYWRIGHT_SHOT_CMD",
-        description: "Web page screenshot with Playwright.",
+        description: "Web page screenshot with Playwright CLI (requires playwright installed plus browsers via playwright install).",
         read_only: true,
     },
     Program {

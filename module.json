@@ -130,7 +130,7 @@
     },
     {
       "category": "Hands/Browser",
-      "description": "Playwright MCP browser control.",
+      "description": "Playwright MCP browser control (requires @playwright/mcp installed).",
       "id": "browser.playwright_mcp",
       "metadata_only": true,
       "input_schema": {
@@ -337,7 +337,7 @@
     },
     {
       "category": "Hands/Headless",
-      "description": "Playwright headless.",
+      "description": "Playwright headless CLI (requires playwright plus playwright install browsers).",
       "id": "browser.playwright_headless",
       "metadata_only": true,
       "input_schema": {
@@ -390,7 +390,7 @@
     },
     {
       "category": "Hands/Screenshot",
-      "description": "Playwright web screenshot.",
+      "description": "Playwright web screenshot (requires playwright plus playwright install browsers).",
       "id": "screen.playwright"
     },
     {
