@@ -1,5 +1,9 @@
 # JOONS Hands 261218
 
+Maintainers: see the [standalone maintenance guide](MAINTENANCE.md).
+First diagnostic: `joons-hands list` prints the wrapper catalog without
+starting a browser, taking a screenshot, or controlling the desktop.
+
 JOONS 3.0 module for browser control, computer control, and
 screenshots. Every pure open-source program is exposed as its
 own MCP tool and called as-is: no merging, no ranking, no
