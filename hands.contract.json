@@ -336,48 +336,46 @@
     },
     {
       "tool": "screen.sharex",
+      "metadata_only": true,
       "arguments": {},
-      "output_schema": {
+      "schema": {
         "type": "object",
-        "required": [
-          "ok",
-          "probe",
-          "tool"
-        ],
         "properties": {
-          "ok": {
-            "const": true
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
           },
-          "probe": {
-            "const": true
-          },
-          "tool": {
-            "const": "screen.sharex"
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
           }
-        }
+        },
+        "additionalProperties": false
       }
     },
     {
       "tool": "screen.flameshot",
+      "metadata_only": true,
       "arguments": {},
-      "output_schema": {
+      "schema": {
         "type": "object",
-        "required": [
-          "ok",
-          "probe",
-          "tool"
-        ],
         "properties": {
-          "ok": {
-            "const": true
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
           },
-          "probe": {
-            "const": true
-          },
-          "tool": {
-            "const": "screen.flameshot"
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
           }
-        }
+        },
+        "additionalProperties": false
       }
     },
     {
@@ -448,25 +446,24 @@
     },
     {
       "tool": "screen.shot_scraper",
+      "metadata_only": true,
       "arguments": {},
-      "output_schema": {
+      "schema": {
         "type": "object",
-        "required": [
-          "ok",
-          "probe",
-          "tool"
-        ],
         "properties": {
-          "ok": {
-            "const": true
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
           },
-          "probe": {
-            "const": true
-          },
-          "tool": {
-            "const": "screen.shot_scraper"
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
           }
-        }
+        },
+        "additionalProperties": false
       }
     },
     {
