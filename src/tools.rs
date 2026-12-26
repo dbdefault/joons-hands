@@ -1,6 +1,7 @@
 use serde_json::{Value, json};
 use std::process::Stdio;
 use thiserror::Error;
+use tokio::io::AsyncReadExt;
 use tokio::process::Command;
 
 #[derive(Debug, Error)]
@@ -86,7 +87,7 @@ pub const PROGRAMS: &[Program] = &[
         name: "Aside",
         command: "aside",
         env_key: "JOONS_HANDS_ASIDE_CMD",
-        description: "Browser control via Aside.",
+        description: "Browser control via Aside. Use `repl` for direct control. Plain text defaults to delegated `exec`. The 120s remote budget includes setup and teardown as well as REPL execution. The PC running the Aside CLI may differ from the browser host Aside controls.",
         read_only: false,
     },
     Program {
@@ -126,7 +127,7 @@ pub const PROGRAMS: &[Program] = &[
         name: "Lightpanda",
         command: "lightpanda",
         env_key: "JOONS_HANDS_LIGHTPANDA_CMD",
-        description: "Headless server browser Lightpanda (CDP compatible).",
+        description: "Headless server browser Lightpanda; use serve for CDP server mode or fetch for page output mode.",
         read_only: false,
     },
     Program {
@@ -198,15 +199,15 @@ pub const PROGRAMS: &[Program] = &[
         name: "Playwright screenshot",
         command: "playwright",
         env_key: "JOONS_HANDS_PLAYWRIGHT_SHOT_CMD",
-        description: "Web page screenshot with Playwright CLI (requires playwright installed plus browsers via playwright install).",
-        read_only: true,
+        description: "Playwright CLI with installed browsers. Pass [\"screenshot\", \"<url>\", \"<out.png>\"] as separate arguments. Check the output path and obtain approval before saving.",
+        read_only: false,
     },
     Program {
         tool: "screen.xcap",
         name: "xcap",
         command: "xcap",
         env_key: "JOONS_HANDS_XCAP_CMD",
-        description: "Screen capture with xcap.",
+        description: "Screen capture with external xcap executable (upstream xcap crate is library-only; requires separate CLI or JOONS_HANDS_XCAP_CMD).",
         read_only: true,
     },
 ];
@@ -215,19 +216,53 @@ pub fn program(tool: &str) -> Option<&'static Program> {
     PROGRAMS.iter().find(|p| p.tool == tool)
 }
 
-/// Run one pure program as-is. Arguments are passed one by one,
-/// never joined into a shell string. Output is returned unchanged.
+const MAX_OUTPUT_CHARS: usize = 200_000;
+
+async fn capture(mut stream: impl tokio::io::AsyncRead + Unpin) -> std::io::Result<(String, bool)> {
+    // A Unicode scalar takes at most four bytes. Keep an overflow byte and
+    // drain the rest so a verbose process cannot block on a full pipe.
+    let mut bytes = Vec::new();
+    (&mut stream)
+        .take((MAX_OUTPUT_CHARS * 4 + 1) as u64)
+        .read_to_end(&mut bytes)
+        .await?;
+    tokio::io::copy(&mut stream, &mut tokio::io::sink()).await?;
+    Ok(bytes_to_capped_string(bytes))
+}
+
+fn bytes_to_capped_string(bytes: Vec<u8>) -> (String, bool) {
+    let mut text = String::from_utf8(bytes)
+        .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned());
+    if let Some((idx, _)) = text.char_indices().nth(MAX_OUTPUT_CHARS) {
+        text.truncate(idx);
+        (text, true)
+    } else {
+        (text, false)
+    }
+}
+
 pub async fn run(tool: &str, args: &[String], confirm: bool) -> Result<Value, HandsError> {
     let p = program(tool).ok_or_else(|| HandsError::UnknownTool(tool.to_string()))?;
     if !p.read_only && !confirm {
         return Err(HandsError::ApprovalRequired(p.name.to_string()));
     }
-    let command = std::env::var(p.env_key).unwrap_or_else(|_| p.command.to_string());
-    let output = Command::new(&command)
+    let command = std::env::var(p.env_key)
+        .ok()
+        .filter(|v| !v.is_empty())
+        .or_else(|| {
+            (p.tool == "screen.playwright")
+                .then(|| std::env::var("JOONS_HANDS_PLAYWRIGHT_CMD").ok())
+                .flatten()
+                .filter(|v| !v.is_empty())
+        })
+        .unwrap_or_else(|| p.command.to_string());
+    let mut child = Command::new(&command)
         .args(args)
         .stdin(Stdio::null())
-        .output()
-        .await
+        .kill_on_drop(true)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
         .map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {
                 HandsError::NotInstalled(p.name.to_string(), p.env_key.to_string())
@@ -235,16 +270,30 @@ pub async fn run(tool: &str, args: &[String], confirm: bool) -> Result<Value, Ha
                 HandsError::Io(e)
             }
         })?;
-    Ok(json!({
+    let out = child.stdout.take().expect("piped stdout");
+    let err = child.stderr.take().expect("piped stderr");
+    let (status, (stdout, out_trunc), (stderr, err_trunc)) =
+        tokio::try_join!(child.wait(), capture(out), capture(err))?;
+    let exit_code = status.code();
+    let mut payload = json!({
         "schema_version": crate::SCHEMA_VERSION,
         "tool": p.tool,
         "program": p.name,
         "command": command,
         "args": args,
-        "exit_code": output.status.code(),
-        "stdout": String::from_utf8_lossy(&output.stdout),
-        "stderr": String::from_utf8_lossy(&output.stderr),
-    }))
+        "exit_code": exit_code,
+        "stdout": stdout,
+        "stderr": stderr,
+        "truncated": out_trunc || err_trunc,
+    });
+    // Preserve raw exit_code and mark non-zero browser.aside exits as failures
+    // so MCP gateways surface them as errors instead of silent successes.
+    if p.tool == "browser.aside" && !status.success() {
+        payload["ok"] = json!(false);
+        payload["status"] = json!("failed");
+        payload["error_code"] = json!("EXIT_NONZERO");
+    }
+    Ok(payload)
 }
 
 #[cfg(test)]
@@ -260,13 +309,37 @@ mod tests {
 
     #[tokio::test]
     async fn mutating_tool_requires_approval() {
-        for tool in ["screen.grim", "screen.maim", "screen.scrot"] {
+        for tool in [
+            "screen.grim",
+            "screen.maim",
+            "screen.scrot",
+            "screen.playwright",
+        ] {
             assert!(!program(tool).unwrap().read_only);
             let err = run(tool, &[], false).await.unwrap_err();
             assert!(err.to_string().contains("APPROVAL_REQUIRED"));
         }
         let err = run("hands.cua", &[], false).await.unwrap_err();
         assert!(err.to_string().contains("APPROVAL_REQUIRED"));
+    }
+
+    #[tokio::test]
+    async fn drains_both_short_and_oversized_text() {
+        for (count, clipped) in [
+            (4, false),
+            (MAX_OUTPUT_CHARS, false),
+            (MAX_OUTPUT_CHARS + 8, true),
+        ] {
+            let text = "🌐".repeat(count);
+            let mut input = text.as_bytes();
+            let (out, truncated) = capture(&mut input).await.unwrap();
+            assert!(input.is_empty());
+            assert_eq!(out, &text[..count.min(MAX_OUTPUT_CHARS) * 4]);
+            assert_eq!(truncated, clipped);
+        }
+        let (out, truncated) = capture(&b"abc\xff"[..]).await.unwrap();
+        assert_eq!(out, "abc�");
+        assert!(!truncated);
     }
 
     #[tokio::test]

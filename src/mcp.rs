@@ -1,4 +1,3 @@
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use rmcp::model::{
@@ -43,14 +42,22 @@ fn annotations(read_only: bool) -> ToolAnnotations {
         .open_world(true)
 }
 
+#[derive(serde::Deserialize, Default)]
+#[serde(default, deny_unknown_fields)]
+struct CallArgs {
+    args: Vec<String>,
+    confirm: bool,
+}
+
 struct HandsServer;
 
 impl HandsServer {
     fn tools(&self) -> Vec<Tool> {
+        let input_schema = schema();
         PROGRAMS
             .iter()
             .map(|p| {
-                Tool::new(p.tool, p.description, schema())
+                Tool::new(p.tool, p.description, input_schema.clone())
                     .with_annotations(annotations(p.read_only))
             })
             .collect()
@@ -85,21 +92,9 @@ impl ServerHandler for HandsServer {
         request: CallToolRequestParams,
         _context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
-        let args: BTreeMap<String, Value> =
-            request.arguments.unwrap_or_default().into_iter().collect();
-        let argv: Vec<String> = args
-            .get("args")
-            .and_then(Value::as_array)
-            .map(|a| {
-                a.iter()
-                    .filter_map(|v| v.as_str().map(str::to_string))
-                    .collect()
-            })
-            .unwrap_or_default();
-        let confirm = args
-            .get("confirm")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
+        let CallArgs { args, confirm } =
+            serde_json::from_value(Value::Object(request.arguments.unwrap_or_default()))
+                .map_err(|e| ErrorData::invalid_params(e.to_string(), None))?;
         if PROGRAMS
             .iter()
             .any(|p| p.tool == request.name.as_ref() && p.read_only)
@@ -107,10 +102,15 @@ impl ServerHandler for HandsServer {
         {
             return Ok(CallToolResult::structured(probe).into());
         }
-        let value = tools::run(request.name.as_ref(), &argv, confirm)
+        let value = tools::run(request.name.as_ref(), &args, confirm)
             .await
             .map_err(map_err)?;
-        Ok(CallToolResult::structured(value).into())
+        let response = if value.get("ok") == Some(&Value::Bool(false)) {
+            CallToolResult::structured_error(value)
+        } else {
+            CallToolResult::structured(value)
+        };
+        Ok(response.into())
     }
 }
 

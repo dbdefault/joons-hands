@@ -7,8 +7,9 @@ starting a browser, taking a screenshot, or controlling the desktop.
 JOONS 3.0 module for browser control, computer control, and
 screenshots. Every pure open-source program is exposed as its
 own MCP tool and called as-is: no merging, no ranking, no
-custom judgment code. Output (exit code, stdout, stderr) is
-returned unchanged.
+custom judgment code. The raw exit code is preserved. Each output stream contains up to
+200,000 decoded characters. Check `truncated` before relying on complete
+output. Nonzero Aside exits are marked as MCP errors.
 
 ## Tools
 
@@ -55,7 +56,11 @@ directory, set `JOONS_HANDS_PLAYWRIGHT_CMD`,
 `JOONS_HANDS_PLAYWRIGHT_MCP_CMD` to the absolute program paths in
 the module environment. Verify with `playwright --version`,
 `playwright-mcp --version` and a `screen.playwright` screenshot
-call before relying on the browser tools.
+call only in an approved test environment. When the screenshot override
+is empty or unset, the wrapper tries the general Playwright override first.
+The screenshot CLI accepts separate arguments such as
+`["screenshot", "<url>", "<out.png>"]`. Confirm the destination before
+approving Playwright, grim, scrot or maim captures.
 
 ## Usage
 

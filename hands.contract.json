@@ -471,25 +471,24 @@
     },
     {
       "tool": "screen.playwright",
+      "metadata_only": true,
       "arguments": {},
-      "output_schema": {
+      "schema": {
         "type": "object",
-        "required": [
-          "ok",
-          "probe",
-          "tool"
-        ],
         "properties": {
-          "ok": {
-            "const": true
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
           },
-          "probe": {
-            "const": true
-          },
-          "tool": {
-            "const": "screen.playwright"
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
           }
-        }
+        },
+        "additionalProperties": false
       }
     },
     {

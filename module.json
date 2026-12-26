@@ -176,7 +176,7 @@
     },
     {
       "category": "Hands/Browser",
-      "description": "Aside browser control.",
+      "description": "Browser control via Aside. Use repl for direct control. Plain text defaults to delegated exec.",
       "id": "browser.aside",
       "metadata_only": true,
       "input_schema": {
@@ -291,7 +291,7 @@
     },
     {
       "category": "Hands/Headless",
-      "description": "Lightpanda headless browser.",
+      "description": "Lightpanda serve for CDP or fetch for page output.",
       "id": "browser.lightpanda",
       "metadata_only": true,
       "input_schema": {
@@ -444,12 +444,30 @@
     },
     {
       "category": "Hands/Screenshot",
-      "description": "Playwright web screenshot (requires playwright plus playwright install browsers).",
-      "id": "screen.playwright"
+      "description": "Playwright CLI screenshot writes to the requested output path. Obtain approval before saving.",
+      "id": "screen.playwright",
+      "metadata_only": true,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
     },
     {
       "category": "Hands/Screenshot",
-      "description": "xcap screen capture.",
+      "description": "Screen capture requires an external xcap CLI.",
       "id": "screen.xcap"
     }
   ],

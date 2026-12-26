@@ -55,10 +55,10 @@ filesystem writes, network traffic or privacy impact.
 | `screen.scrot` | `scrot` | `SCROT` | approval |
 | `screen.maim` | `maim` | `MAIM` | approval |
 | `screen.shot_scraper` | `shot-scraper` | `SHOT_SCRAPER` | R |
-| `screen.playwright` | `playwright` | `PLAYWRIGHT_SHOT` | R |
+| `screen.playwright` | `playwright` | `PLAYWRIGHT_SHOT` | approval |
 | `screen.xcap` | `xcap` | `XCAP` | R |
 
-Linux grim, scrot and maim can save files. Even without arguments scrot may create an output file. Confirm the intended destination before approving a capture.
+Playwright screenshots and Linux grim, scrot and maim can save files. Even without arguments scrot may create an output file. Confirm the intended destination before approving a capture.
 
 ShareX, Windows-MCP and Nexus are Windows-oriented; grim expects a Linux
 Wayland session, scrot and maim X11. Other programs have their own platform,
@@ -88,7 +88,7 @@ requirements evidenced by the wrapper, not proof of installation.
 | `screen.grim` | `grim`, Linux Wayland and compositor permission. |
 | `screen.scrot`, `screen.maim` | Respective executable, Linux X11 display and capture permission. |
 | `screen.shot_scraper` | `shot-scraper` and its own web browser/runtime; URLs and output paths can cause network and file effects. |
-| `screen.playwright` | `playwright` CLI plus browser binaries; uses `JOONS_HANDS_PLAYWRIGHT_SHOT_CMD`, distinct from headless override. |
+| `screen.playwright` | `playwright` CLI plus browser binaries; uses `JOONS_HANDS_PLAYWRIGHT_SHOT_CMD`, falling back to `JOONS_HANDS_PLAYWRIGHT_CMD` and then `playwright` when empty or unset. |
 | `screen.xcap` | An executable named `xcap` and compatible capture environment; the wrapper does not establish that an upstream library supplies a CLI. |
 
 ## Calls, results and safe paths
@@ -111,7 +111,9 @@ testing use a deliberately synthetic blank session and an agreed disposable
 output path, never a user's live screen; capture can still write a file.
 
 The structured result contains `schema_version`, `tool`, `program`, `command`,
-`args`, `exit_code`, `stdout` and `stderr`. Output is decoded with lossy UTF-8,
+`args`, `exit_code`, `stdout`, `stderr` and `truncated`. Each stream is limited to
+200,000 characters. A nonzero Aside exit also reports `ok=false`,
+`error_code=EXIT_NONZERO` and an MCP error. Output is decoded with lossy UTF-8,
 so binary output is not preserved. A child nonzero exit is returned in the
 result rather than necessarily making the wrapper CLI fail; inspect
 `exit_code`. No wrapper timeout is configured and stdin is closed: servers
