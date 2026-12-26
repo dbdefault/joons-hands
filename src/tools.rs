@@ -127,7 +127,7 @@ pub const PROGRAMS: &[Program] = &[
         name: "Lightpanda",
         command: "lightpanda",
         env_key: "JOONS_HANDS_LIGHTPANDA_CMD",
-        description: "Headless server browser Lightpanda; use serve for CDP server mode or fetch for page output mode.",
+        description: "Lightpanda runs one command and waits for exit. Use fetch for page output. A long-running serve command cannot return a reusable CDP session through this tool.",
         read_only: false,
     },
     Program {
@@ -151,16 +151,16 @@ pub const PROGRAMS: &[Program] = &[
         name: "ShareX",
         command: "ShareX",
         env_key: "JOONS_HANDS_SHAREX_CMD",
-        description: "Screenshot with ShareX (Windows).",
-        read_only: true,
+        description: "ShareX can save or share a screenshot using configured tasks. Confirm the destination and obtain approval.",
+        read_only: false,
     },
     Program {
         tool: "screen.flameshot",
         name: "Flameshot",
         command: "flameshot",
         env_key: "JOONS_HANDS_FLAMESHOT_CMD",
-        description: "Screenshot with Flameshot.",
-        read_only: true,
+        description: "Flameshot can save a screenshot. Confirm the destination and obtain approval.",
+        read_only: false,
     },
     Program {
         tool: "screen.grim",
@@ -191,8 +191,8 @@ pub const PROGRAMS: &[Program] = &[
         name: "shot-scraper",
         command: "shot-scraper",
         env_key: "JOONS_HANDS_SHOT_SCRAPER_CMD",
-        description: "Web page screenshot with shot-scraper.",
-        read_only: true,
+        description: "shot-scraper can save a page screenshot. Confirm the output path and obtain approval.",
+        read_only: false,
     },
     Program {
         tool: "screen.playwright",
@@ -307,9 +307,21 @@ mod tests {
         assert!(program("screen.sharex").is_some());
     }
 
+    #[test]
+    fn lightpanda_documents_one_shot_execution() {
+        let tool = program("browser.lightpanda").unwrap();
+        assert!(!tool.read_only);
+        for hint in ["fetch", "waits for exit", "serve", "reusable CDP"] {
+            assert!(tool.description.contains(hint), "{hint}");
+        }
+    }
+
     #[tokio::test]
     async fn mutating_tool_requires_approval() {
         for tool in [
+            "screen.flameshot",
+            "screen.sharex",
+            "screen.shot_scraper",
             "screen.grim",
             "screen.maim",
             "screen.scrot",
@@ -345,7 +357,7 @@ mod tests {
     #[tokio::test]
     async fn missing_program_errors_by_name() {
         unsafe { std::env::set_var("JOONS_HANDS_SHAREX_CMD", "joons-hands-no-such-program-xyz") };
-        let err = run("screen.sharex", &[], false).await.unwrap_err();
+        let err = run("screen.sharex", &[], true).await.unwrap_err();
         assert!(err.to_string().contains("ShareX"));
     }
 }

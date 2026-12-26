@@ -291,7 +291,7 @@
     },
     {
       "category": "Hands/Headless",
-      "description": "Lightpanda serve for CDP or fetch for page output.",
+      "description": "Lightpanda runs one command and waits for exit. Use fetch for page output. A long-running serve command cannot return a reusable CDP session through this tool.",
       "id": "browser.lightpanda",
       "metadata_only": true,
       "input_schema": {
@@ -360,13 +360,49 @@
     },
     {
       "category": "Hands/Screenshot",
-      "description": "ShareX screenshot.",
-      "id": "screen.sharex"
+      "description": "ShareX can save or share a screenshot using configured tasks. Confirm the destination and obtain approval.",
+      "id": "screen.sharex",
+      "metadata_only": true,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
     },
     {
       "category": "Hands/Screenshot",
-      "description": "Flameshot screenshot.",
-      "id": "screen.flameshot"
+      "description": "Flameshot can save a screenshot. Confirm the destination and obtain approval.",
+      "id": "screen.flameshot",
+      "metadata_only": true,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
     },
     {
       "category": "Hands/Screenshot",
@@ -439,8 +475,26 @@
     },
     {
       "category": "Hands/Screenshot",
-      "description": "shot-scraper web screenshot.",
-      "id": "screen.shot_scraper"
+      "description": "shot-scraper can save a page screenshot. Confirm the output path and obtain approval.",
+      "id": "screen.shot_scraper",
+      "metadata_only": true,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
     },
     {
       "category": "Hands/Screenshot",

@@ -49,16 +49,16 @@ filesystem writes, network traffic or privacy impact.
 | `browser.lightpanda` | `lightpanda` | `LIGHTPANDA` | approval |
 | `browser.steel` | `steel-browser` | `STEEL` | approval |
 | `browser.playwright_headless` | `playwright` | `PLAYWRIGHT` | approval |
-| `screen.sharex` | `ShareX` | `SHAREX` | R |
-| `screen.flameshot` | `flameshot` | `FLAMESHOT` | R |
+| `screen.sharex` | `ShareX` | `SHAREX` | approval |
+| `screen.flameshot` | `flameshot` | `FLAMESHOT` | approval |
 | `screen.grim` | `grim` | `GRIM` | approval |
 | `screen.scrot` | `scrot` | `SCROT` | approval |
 | `screen.maim` | `maim` | `MAIM` | approval |
-| `screen.shot_scraper` | `shot-scraper` | `SHOT_SCRAPER` | R |
+| `screen.shot_scraper` | `shot-scraper` | `SHOT_SCRAPER` | approval |
 | `screen.playwright` | `playwright` | `PLAYWRIGHT_SHOT` | approval |
 | `screen.xcap` | `xcap` | `XCAP` | R |
 
-Playwright screenshots and Linux grim, scrot and maim can save files. Even without arguments scrot may create an output file. Confirm the intended destination before approving a capture.
+Flameshot, ShareX, shot-scraper, Playwright, grim, scrot and maim can save files. Check ShareX post-capture tasks for uploads. Even without arguments scrot may create an output file. Confirm the intended destination before approving a capture.
 
 ShareX, Windows-MCP and Nexus are Windows-oriented; grim expects a Linux
 Wayland session, scrot and maim X11. Other programs have their own platform,

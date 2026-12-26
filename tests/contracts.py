@@ -9,7 +9,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 EXE = "joons-hands.exe" if os.name == "nt" else "joons-hands"
 BIN = Path(os.getenv("HANDS_TEST_BINARY", ROOT / "target" / "release" / EXE)).resolve()
-SAVING = {"screen.grim", "screen.maim", "screen.scrot", "screen.playwright"}
+SAVING = {"screen.flameshot", "screen.sharex", "screen.shot_scraper",
+          "screen.grim", "screen.maim", "screen.scrot", "screen.playwright"}
 
 
 def rpc(proc, method, params, ident=None):
@@ -85,7 +86,7 @@ def test_server():
             proc.stdin.close()
             assert proc.wait(timeout=10) == 0
         assert not list(Path(tmp).iterdir())
-    print("Hands: 23 CLI/MCP contracts, 4 approval gates, 5 invalid inputs, 3 process fixtures")
+    print(f"Hands: 23 CLI/MCP contracts, {len(SAVING)} approval gates, 5 invalid inputs, 3 process fixtures")
 
 
 if __name__ == "__main__":

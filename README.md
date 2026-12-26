@@ -24,6 +24,10 @@ Browser: `browser.playwright_mcp`, `browser.devtools_mcp`,
 Headless server browser: `browser.lightpanda`, `browser.steel`,
 `browser.playwright_headless`.
 
+For `browser.lightpanda`, choose a finite `fetch` command. The wrapper waits for
+exit and returns captured output. Lightpanda's [CDP server](https://github.com/lightpanda-io/browser#start-a-cdp-server)
+runs until stopped and requires a separate client. Hands returns no session handle.
+
 Screenshot: `screen.sharex`, `screen.flameshot` (Windows),
 `screen.grim`, `screen.scrot`, `screen.maim` (Linux),
 `screen.shot_scraper`, `screen.playwright`, `screen.xcap`.
@@ -60,13 +64,15 @@ call only in an approved test environment. When the screenshot override
 is empty or unset, the wrapper tries the general Playwright override first.
 The screenshot CLI accepts separate arguments such as
 `["screenshot", "<url>", "<out.png>"]`. Confirm the destination before
-approving Playwright, grim, scrot or maim captures.
+approving Playwright, grim, scrot, maim, Flameshot or shot-scraper captures.
+For ShareX, check the configured post-capture tasks and any upload destination
+before giving approval.
 
 ## Usage
 
 ```
 joons-hands list
-joons-hands run screen.flameshot -- full -p shot.png
+joons-hands run screen.flameshot --confirm -- full --path ./captures
 joons-hands run hands.cua --confirm -- <args>
 joons-hands serve   # MCP over stdio
 ```
