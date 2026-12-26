@@ -166,24 +166,24 @@ pub const PROGRAMS: &[Program] = &[
         name: "grim",
         command: "grim",
         env_key: "JOONS_HANDS_GRIM_CMD",
-        description: "Screenshot with grim (Linux Wayland).",
-        read_only: true,
+        description: "Screenshot with grim (Linux Wayland). May save a file. Check the destination and obtain approval.",
+        read_only: false,
     },
     Program {
         tool: "screen.scrot",
         name: "scrot",
         command: "scrot",
         env_key: "JOONS_HANDS_SCROT_CMD",
-        description: "Screenshot with scrot (Linux X11).",
-        read_only: true,
+        description: "Screenshot with scrot (Linux X11). May save a file. Check the destination and obtain approval.",
+        read_only: false,
     },
     Program {
         tool: "screen.maim",
         name: "maim",
         command: "maim",
         env_key: "JOONS_HANDS_MAIM_CMD",
-        description: "Screenshot with maim (Linux X11).",
-        read_only: true,
+        description: "Screenshot with maim (Linux X11). May save a file. Check the destination and obtain approval.",
+        read_only: false,
     },
     Program {
         tool: "screen.shot_scraper",
@@ -260,6 +260,11 @@ mod tests {
 
     #[tokio::test]
     async fn mutating_tool_requires_approval() {
+        for tool in ["screen.grim", "screen.maim", "screen.scrot"] {
+            assert!(!program(tool).unwrap().read_only);
+            let err = run(tool, &[], false).await.unwrap_err();
+            assert!(err.to_string().contains("APPROVAL_REQUIRED"));
+        }
         let err = run("hands.cua", &[], false).await.unwrap_err();
         assert!(err.to_string().contains("APPROVAL_REQUIRED"));
     }

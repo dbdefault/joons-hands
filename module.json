@@ -370,18 +370,72 @@
     },
     {
       "category": "Hands/Screenshot",
-      "description": "grim screenshot.",
-      "id": "screen.grim"
+      "description": "grim screenshot. May save a file. Confirm the destination and obtain approval.",
+      "id": "screen.grim",
+      "metadata_only": true,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
     },
     {
       "category": "Hands/Screenshot",
-      "description": "scrot screenshot.",
-      "id": "screen.scrot"
+      "description": "scrot screenshot. May save a file. Confirm the destination and obtain approval.",
+      "id": "screen.scrot",
+      "metadata_only": true,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
     },
     {
       "category": "Hands/Screenshot",
-      "description": "maim screenshot.",
-      "id": "screen.maim"
+      "description": "maim screenshot. May save a file. Confirm the destination and obtain approval.",
+      "id": "screen.maim",
+      "metadata_only": true,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
     },
     {
       "category": "Hands/Screenshot",

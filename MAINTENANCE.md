@@ -51,12 +51,14 @@ filesystem writes, network traffic or privacy impact.
 | `browser.playwright_headless` | `playwright` | `PLAYWRIGHT` | approval |
 | `screen.sharex` | `ShareX` | `SHAREX` | R |
 | `screen.flameshot` | `flameshot` | `FLAMESHOT` | R |
-| `screen.grim` | `grim` | `GRIM` | R |
-| `screen.scrot` | `scrot` | `SCROT` | R |
-| `screen.maim` | `maim` | `MAIM` | R |
+| `screen.grim` | `grim` | `GRIM` | approval |
+| `screen.scrot` | `scrot` | `SCROT` | approval |
+| `screen.maim` | `maim` | `MAIM` | approval |
 | `screen.shot_scraper` | `shot-scraper` | `SHOT_SCRAPER` | R |
 | `screen.playwright` | `playwright` | `PLAYWRIGHT_SHOT` | R |
 | `screen.xcap` | `xcap` | `XCAP` | R |
+
+Linux grim, scrot and maim can save files. Even without arguments scrot may create an output file. Confirm the intended destination before approving a capture.
 
 ShareX, Windows-MCP and Nexus are Windows-oriented; grim expects a Linux
 Wayland session, scrot and maim X11. Other programs have their own platform,
@@ -94,7 +96,7 @@ requirements evidenced by the wrapper, not proof of installation.
 Start `joons-hands serve` as an MCP stdio server; protocol output uses stdout
 and tracing uses stderr. In an isolated synthetic check set
 `JOONS_CONTRACT_PROBE=1` in that server's environment and call
-`screen.grim` with `{}`. The structured `probe: true` result means no
+`screen.xcap` with `{}`. The structured `probe: true` result means no
 external program or screenshot was run. This applies only to read-only MCP
 calls, not CLI `run` or approval-class tools, and does not prove a display
 or executable works.
@@ -119,10 +121,10 @@ that expect interactive stdin or run indefinitely may exit or hang.
 
 These examples describe source behavior, not results observed on a desktop.
 
-* MCP `screen.grim` with arguments `{}` and server environment
+* MCP `screen.xcap` with arguments `{}` and server environment
   `JOONS_CONTRACT_PROBE=1` returns structured
-  `{"ok":true,"probe":true,"tool":"screen.grim","note":"isolated contract probe; no live program executed"}`.
-  It cannot establish that grim or Wayland exists. See `probe_response` in
+  `{"ok":true,"probe":true,"tool":"screen.xcap","note":"isolated contract probe; no live program executed"}`.
+  It cannot establish that xcap exists. See `probe_response` in
   [`src/mcp.rs`](src/mcp.rs).
 * MCP `hands.cua` with `{"args":[]}` and no confirmation produces an
   invalid-parameters error containing `APPROVAL_REQUIRED`; the upstream
@@ -130,7 +132,7 @@ These examples describe source behavior, not results observed on a desktop.
   boundary in [`src/tools.rs`](src/tools.rs).
 * For a controlled fake executable configured as
   `JOONS_HANDS_GRIM_CMD` that exits zero and prints `fixture`, a hypothetical
-  result excerpt for `screen.grim` and empty args is
+  result excerpt for an approved `screen.grim` call and empty args is
   `{"schema_version":1,"tool":"screen.grim","program":"grim","args":[],"exit_code":0,"stdout":"fixture","stderr":""}`.
   The real result also has `command`; output and exit code depend on the
   fake program. Such a fixture proves argument/response plumbing only, not
