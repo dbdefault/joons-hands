@@ -8,7 +8,9 @@ use tokio::process::Command;
 pub enum HandsError {
     #[error("APPROVAL_REQUIRED: {0} changes state; pass confirm=true after user approval")]
     ApprovalRequired(String),
-    #[error("{0} is not installed or not on PATH (set {1} to its path)")]
+    #[error(
+        "{0} is not installed or not on PATH (set {1} to its path). Check hands.programs on the same PC."
+    )]
     NotInstalled(String, String),
     #[error("unknown tool: {0}")]
     UnknownTool(String),
@@ -246,16 +248,7 @@ pub async fn run(tool: &str, args: &[String], confirm: bool) -> Result<Value, Ha
     if !p.read_only && !confirm {
         return Err(HandsError::ApprovalRequired(p.name.to_string()));
     }
-    let command = std::env::var(p.env_key)
-        .ok()
-        .filter(|v| !v.is_empty())
-        .or_else(|| {
-            (p.tool == "screen.playwright")
-                .then(|| std::env::var("JOONS_HANDS_PLAYWRIGHT_CMD").ok())
-                .flatten()
-                .filter(|v| !v.is_empty())
-        })
-        .unwrap_or_else(|| p.command.to_string());
+    let (command, _) = crate::programs::command(p);
     let mut child = Command::new(&command)
         .args(args)
         .stdin(Stdio::null())

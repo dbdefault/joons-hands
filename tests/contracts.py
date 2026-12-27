@@ -33,7 +33,9 @@ def test_server():
     expected = {t["tool"]: t for t in spec["contracts"]}
     cli = json.loads(subprocess.check_output([BIN, "list"]))
     listed = {t["tool"]: t for t in cli["tools"]}
-    assert len(listed) == len(expected) == len(declared) == 23
+    assert len(listed) == 23
+    assert len(expected) == len(declared) == 24
+    assert set(listed) | {"hands.programs"} == set(expected) == set(declared)
     with tempfile.TemporaryDirectory() as tmp:
         # Confine all checks to a probe server and isolated Python stubs.
         env = dict(os.environ, JOONS_CONTRACT_PROBE="1", PATH=tmp)
@@ -49,11 +51,23 @@ def test_server():
                 "clientInfo": {"name": "fixture", "version": "1"}}, 1)
             rpc(proc, "notifications/initialized", {})
             tools = rpc(proc, "tools/list", {}, 2)["result"]["tools"]
-            assert len(tools) == len(listed)
-            assert {t["name"] for t in tools} == listed.keys() == expected.keys() == declared.keys()
+            assert len(tools) == len(listed) + 1
+            assert {t["name"] for t in tools} == expected.keys() == declared.keys()
             for tool in tools:
                 name = tool["name"]
                 read = tool["annotations"]["readOnlyHint"]
+                if name == "hands.programs":
+                    assert read and not tool["annotations"]["destructiveHint"]
+                    assert not tool["annotations"]["openWorldHint"]
+                    assert not declared[name].get("metadata_only")
+                    assert not expected[name].get("metadata_only")
+                    assert set(tool["inputSchema"]["properties"]) == {"confirm"}
+                    assert tool["inputSchema"]["additionalProperties"] is False
+                    assert "args" not in tool["inputSchema"]["properties"]
+                    report = rpc(proc, "tools/call", {"name": name, "arguments": {}}, 25)
+                    probe = report["result"]["structuredContent"]
+                    assert probe["probe"] and probe["tool"] == name and "tools" not in probe
+                    continue
                 assert read == listed[name]["read_only"]
                 assert read != bool(declared[name].get("metadata_only"))
                 assert read != bool(expected[name].get("metadata_only"))
@@ -86,8 +100,74 @@ def test_server():
             proc.stdin.close()
             assert proc.wait(timeout=10) == 0
         assert not list(Path(tmp).iterdir())
-    print(f"Hands: 23 CLI/MCP contracts, {len(SAVING)} approval gates, 5 invalid inputs, 3 process fixtures")
+    print(f"Hands: 23 wrapper contracts and a read-only program lookup, {len(SAVING)} approval gates, 5 invalid inputs, 3 process fixtures")
+
+
+def test_lookup():
+    def start(proc):
+        rpc(proc, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+            "clientInfo": {"name": "fixture", "version": "1"}}, 1)
+        rpc(proc, "notifications/initialized", {})
+
+    def lookup(proc, body):
+        return rpc(proc, "tools/call", {"name": "hands.programs", "arguments": body}, 3)
+
+    with tempfile.TemporaryDirectory(prefix="private-hands-root-") as tmp:
+        root = Path(tmp)
+        # The CLI and server receive a minimal search path. Nothing here may run.
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith("JOONS_HANDS_") and k != "JOONS_CONTRACT_PROBE"}
+        env.update(PATH=tmp, JOONS_HANDS_CUA_CMD=str(root / "private-cua"),
+                   JOONS_HANDS_PLAYWRIGHT_CMD=sys.executable, JOONS_HANDS_PLAYWRIGHT_SHOT_CMD="")
+        ext = ".exe" if os.name == "nt" else ""
+        marker = root / "would-have-run"
+        target = root / ("windows-mcp" + ext)
+        if os.name == "nt":
+            # Use a harmless file, not a usable controller.
+            target.write_bytes(b"test")
+        else:
+            target.write_text("#!/bin/sh\n: > would-have-run\n")
+            target.chmod(0o700)
+        (root / ("nexus-windows" + ext)).mkdir()
+        (root / ("cua" + ext)).touch(mode=0o700)
+        with subprocess.Popen([BIN, "serve"], env=env, cwd=tmp, text=True,
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE) as proc:
+            start(proc)
+            result = lookup(proc, {})
+            assert "result" in result, "hands.programs is missing from the running server"
+            data = result["result"]["structuredContent"]
+            assert data["lookup_only"] and data["platform"] == ("windows" if os.name == "nt" else "linux")
+            assert "private-" not in json.dumps(result) and sys.executable not in str(result)
+            checks = data["tools"]
+            assert len(checks) == 23
+            assert checks["hands.windows_mcp"]["status"] == "found"
+            assert checks["hands.nexus"]["status"] == "unusable"
+            assert checks["hands.cua"]["status"] == "missing"
+            assert checks["hands.cua"]["configured_by"] == "JOONS_HANDS_CUA_CMD"
+            assert checks["hands.cua"]["reason_code"] == "EXECUTABLE_NOT_FOUND"
+            assert checks["screen.playwright"]["status"] == "found"
+            assert checks["screen.playwright"]["configured_by"] == "JOONS_HANDS_PLAYWRIGHT_CMD"
+            assert checks["browser.playwright_headless"]["status"] == "found"
+            assert not marker.exists()
+            assert json.loads(subprocess.check_output([BIN, "programs"], cwd=tmp, env=env)) == data
+            for body in ({"args": []}, {"path": "no"}, {"confirm": "true"}, {"confirm": None}):
+                assert lookup(proc, body)["error"]["code"] == -32602
+            for body in ({"confirm": True}, {"confirm": False}):
+                assert lookup(proc, body)["result"]["structuredContent"] == data
+            target.unlink()
+            assert lookup(proc, {})["result"]["structuredContent"]["tools"]["hands.windows_mcp"]["status"] == "missing"
+            # Missing tools must still require approval before an attempted launch.
+            for confirm, expected in [(False, "APPROVAL_REQUIRED"), (True, "hands.programs")]:
+                failure = rpc(proc, "tools/call", {"name": "hands.cua", "arguments": {"confirm": confirm}}, 5)
+                assert expected in failure["error"]["message"]
+            assert not marker.exists()
+            proc.stdin.close()
+            assert proc.wait(timeout=10) == 0
+            assert "private-" not in proc.stderr.read()
+    print("Hands lookup passed for 23 wrappers, including overrides and missing programs")
 
 
 if __name__ == "__main__":
+    test_lookup()
     test_server()

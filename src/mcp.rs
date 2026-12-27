@@ -54,13 +54,23 @@ struct HandsServer;
 impl HandsServer {
     fn tools(&self) -> Vec<Tool> {
         let input_schema = schema();
-        PROGRAMS
+        let mut tools: Vec<_> = PROGRAMS
             .iter()
             .map(|p| {
                 Tool::new(p.tool, p.description, input_schema.clone())
                     .with_annotations(annotations(p.read_only))
             })
-            .collect()
+            .collect();
+        // Older direct gateways add a boolean confirm to all Hands calls.
+        // It never authorizes an action in this diagnostic.
+        let schema = json!({
+            "type":"object","properties":{"confirm":{"type":"boolean","description":"Ignored compatibility flag. No program runs."}},
+            "additionalProperties":false
+        });
+        tools.push(Tool::new("hands.programs", "Check all fixed Hands program names and configured overrides on this PC without launching them. A found file does not guarantee a usable desktop, browser, driver or account. No paths or environment values are returned.",
+            Arc::new(schema.as_object().unwrap().clone()))
+            .with_annotations(annotations(true).open_world(false)));
+        tools
     }
 }
 
@@ -92,6 +102,20 @@ impl ServerHandler for HandsServer {
         request: CallToolRequestParams,
         _context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
+        if request.name == "hands.programs" {
+            if request
+                .arguments
+                .as_ref()
+                .is_some_and(|args| args.iter().any(|(k, v)| k != "confirm" || !v.is_boolean()))
+            {
+                return Err(ErrorData::invalid_params(
+                    "hands.programs accepts no paths or program arguments",
+                    None,
+                ));
+            }
+            let report = probe_response("hands.programs").unwrap_or_else(crate::programs::report);
+            return Ok(CallToolResult::structured(report).into());
+        }
         let CallArgs { args, confirm } =
             serde_json::from_value(Value::Object(request.arguments.unwrap_or_default()))
                 .map_err(|e| ErrorData::invalid_params(e.to_string(), None))?;

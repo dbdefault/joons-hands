@@ -3,6 +3,13 @@
 Maintainers: see the [standalone maintenance guide](MAINTENANCE.md).
 First diagnostic: `joons-hands list` prints the wrapper catalog without
 starting a browser, taking a screenshot, or controlling the desktop.
+To check the 23 program entries on one host, use `joons-hands programs` or
+call the read-only MCP tool `hands.programs` with `{}` on that host.
+`found` means the file was located. `missing` means no candidate was found.
+`unusable` indicates an inaccessible entry, a directory, or a failed
+Linux execute-permission check. Fix the indicated override or PATH and
+check again. This does not launch anything, test browser dependencies,
+verify desktop access, or grant permission to run another tool.
 
 JOONS 3.0 module for browser control, computer control, and
 screenshots. Every pure open-source program is exposed as its

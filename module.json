@@ -523,6 +523,11 @@
       "category": "Hands/Screenshot",
       "description": "Screen capture requires an external xcap CLI.",
       "id": "screen.xcap"
+    },
+    {
+      "category": "Hands/Computer",
+      "id": "hands.programs",
+      "description": "Check all fixed Hands program names and configured overrides on this PC without launching them. A found file does not guarantee a usable desktop, browser, driver or account. No paths or environment values are returned."
     }
   ],
   "transport": "stdio"

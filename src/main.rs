@@ -18,6 +18,8 @@ struct Cli {
 enum Command {
     /// List the pure programs exposed as tools.
     List,
+    /// Check fixed launcher names and overrides without executing anything.
+    Programs,
     /// Run one tool (pure program) with arguments after --.
     Run {
         tool: String,
@@ -83,6 +85,7 @@ fn main() -> ExitCode {
 async fn run_async(command: Command) -> ExitCode {
     let result = match command {
         Command::List => unreachable!("handled synchronously before starting tokio"),
+        Command::Programs => Ok(joons_hands::programs::report()),
         Command::Run {
             tool,
             confirm,

@@ -510,6 +510,29 @@
           }
         }
       }
+    },
+    {
+      "tool": "hands.programs",
+      "arguments": {},
+      "output_schema": {
+        "type": "object",
+        "required": [
+          "ok",
+          "probe",
+          "tool"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "probe": {
+            "const": true
+          },
+          "tool": {
+            "const": "hands.programs"
+          }
+        }
+      }
     }
   ]
 }

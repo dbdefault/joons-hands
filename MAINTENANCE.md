@@ -4,12 +4,20 @@
 
 `joons-hands list` prints the local catalog without launching a browser,
 capturing a screen or controlling a desktop. It is not an installation or
-capability check. See [README](README.md), [AGENTS](AGENTS.md), and
+capability check. Use `joons-hands programs` or call `hands.programs` on the
+selected host for a fresh, read-only file lookup of the 23 wrappers. The
+report includes static names and the name of any override variable in use.
+It omits search paths and configured values. Windows lookup checks files,
+including the default .exe suffix. Linux checks effective execute permission.
+An entry may still fail at runtime. For example, the underlying driver or
+interactive session might be missing. The lookup accepts no user-supplied
+paths. It tolerates the ignored boolean `confirm` supplied by some gateways.
+See [README](README.md), [AGENTS](AGENTS.md), and
 [STANDARD](STANDARD.md).
 
 ## Architecture and dependencies
 
-[`src/main.rs`](src/main.rs) implements `list`, `run` and stdio `serve`;
+[`src/main.rs`](src/main.rs) implements `list`, `programs`, `run` and stdio `serve`;
 [`src/mcp.rs`](src/mcp.rs) supplies schemas, tool annotations and MCP
 dispatch; [`src/tools.rs`](src/tools.rs), especially `PROGRAMS` and `run`,
 launches each independent external executable with individual argv entries
@@ -24,7 +32,7 @@ every external program supports both.
 
 ## Tool inventory and arguments
 
-All tools have optional MCP `args` (array of strings) and `confirm` (boolean),
+The 23 wrappers have optional MCP `args` (array of strings) and `confirm` (boolean),
 with no extra properties. CLI uses `run TOOL [--confirm] -- ARGS`.
 Each row passes args directly to the named executable, with no fixed
 subcommand; check the installed program's own interface and version.
