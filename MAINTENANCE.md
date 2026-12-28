@@ -64,9 +64,9 @@ filesystem writes, network traffic or privacy impact.
 | `screen.maim` | `maim` | `MAIM` | approval |
 | `screen.shot_scraper` | `shot-scraper` | `SHOT_SCRAPER` | approval |
 | `screen.playwright` | `playwright` | `PLAYWRIGHT_SHOT` | approval |
-| `screen.xcap` | `xcap` | `XCAP` | R |
+| `screen.xcap` | `xcap` | `XCAP` | approval |
 
-Flameshot, ShareX, shot-scraper, Playwright, grim, scrot and maim can save files. Check ShareX post-capture tasks for uploads. Even without arguments scrot may create an output file. Confirm the intended destination before approving a capture.
+Flameshot, ShareX, shot-scraper, Playwright, grim, scrot, maim and xcap can save files. Check ShareX post-capture tasks for uploads. Even without arguments scrot may create an output file. Confirm the intended destination before approving a capture.
 
 ShareX, Windows-MCP and Nexus are Windows-oriented; grim expects a Linux
 Wayland session, scrot and maim X11. Other programs have their own platform,
@@ -97,17 +97,17 @@ requirements evidenced by the wrapper, not proof of installation.
 | `screen.scrot`, `screen.maim` | Respective executable, Linux X11 display and capture permission. |
 | `screen.shot_scraper` | `shot-scraper` and its own web browser/runtime; URLs and output paths can cause network and file effects. |
 | `screen.playwright` | `playwright` CLI plus browser binaries; uses `JOONS_HANDS_PLAYWRIGHT_SHOT_CMD`, falling back to `JOONS_HANDS_PLAYWRIGHT_CMD` and then `playwright` when empty or unset. |
-| `screen.xcap` | An executable named `xcap` and compatible capture environment; the wrapper does not establish that an upstream library supplies a CLI. |
+| `screen.xcap` | An executable named `xcap` and compatible capture environment; the wrapper does not establish that an upstream library supplies a CLI. Capture is approval-gated like the other screen tools. |
 
 ## Calls, results and safe paths
 
 Start `joons-hands serve` as an MCP stdio server; protocol output uses stdout
 and tracing uses stderr. In an isolated synthetic check set
 `JOONS_CONTRACT_PROBE=1` in that server's environment and call
-`screen.xcap` with `{}`. The structured `probe: true` result means no
-external program or screenshot was run. This applies only to read-only MCP
-calls, not CLI `run` or approval-class tools, and does not prove a display
-or executable works.
+`hands.programs` with `{}`. The structured `probe: true` result means no
+external program was run. This applies only to read-only MCP calls, not CLI
+`run` or approval-class tools, and does not prove a display or executable
+works.
 
 For an explicitly approved real invocation, CLI syntax is
 `joons-hands run hands.cua --confirm -- <program-arguments>`; angle-bracket
@@ -119,22 +119,26 @@ testing use a deliberately synthetic blank session and an agreed disposable
 output path, never a user's live screen; capture can still write a file.
 
 The structured result contains `schema_version`, `tool`, `program`, `command`,
-`args`, `exit_code`, `stdout`, `stderr` and `truncated`. Each stream is limited to
-200,000 characters. A nonzero Aside exit also reports `ok=false`,
-`error_code=EXIT_NONZERO` and an MCP error. Output is decoded with lossy UTF-8,
-so binary output is not preserved. A child nonzero exit is returned in the
-result rather than necessarily making the wrapper CLI fail; inspect
-`exit_code`. No wrapper timeout is configured and stdin is closed: servers
-that expect interactive stdin or run indefinitely may exit or hang.
+`args`, `exit_code`, `stdout`, `stderr` and `truncated`. `command` is the
+default program name, not a configured filesystem path. Each stream is limited
+to 32,768 characters. Any nonzero exit reports `ok=false`,
+`error_code=EXIT_NONZERO` and an MCP error. A missing or unusable program
+returns a structured MCP error with `error_code=NOT_CONFIGURED`, the matching
+`reason_code` from `hands.programs`, and the original message. Output is
+decoded with lossy UTF-8, so binary output is not preserved. A child nonzero
+exit is returned in the result rather than necessarily making the wrapper CLI
+fail; inspect `exit_code`. The wrapper waits up to 120 seconds for the child
+to exit, then returns `TIMEOUT`. stdin is closed: servers that expect
+interactive stdin still need a finite command.
 
 ### Concrete synthetic inputs and response excerpts
 
 These examples describe source behavior, not results observed on a desktop.
 
-* MCP `screen.xcap` with arguments `{}` and server environment
+* MCP `hands.programs` with arguments `{}` and server environment
   `JOONS_CONTRACT_PROBE=1` returns structured
-  `{"ok":true,"probe":true,"tool":"screen.xcap","note":"isolated contract probe; no live program executed"}`.
-  It cannot establish that xcap exists. See `probe_response` in
+  `{"ok":true,"probe":true,"tool":"hands.programs","note":"isolated contract probe; no live program executed"}`.
+  It cannot establish that a wrapper executable exists. See `probe_response` in
   [`src/mcp.rs`](src/mcp.rs).
 * MCP `hands.cua` with `{"args":[]}` and no confirmation produces an
   invalid-parameters error containing `APPROVAL_REQUIRED`; the upstream
@@ -143,10 +147,11 @@ These examples describe source behavior, not results observed on a desktop.
 * For a controlled fake executable configured as
   `JOONS_HANDS_GRIM_CMD` that exits zero and prints `fixture`, a hypothetical
   result excerpt for an approved `screen.grim` call and empty args is
-  `{"schema_version":1,"tool":"screen.grim","program":"grim","args":[],"exit_code":0,"stdout":"fixture","stderr":""}`.
-  The real result also has `command`; output and exit code depend on the
-  fake program. Such a fixture proves argument/response plumbing only, not
-  capture. Do not create or execute the fake as part of reading this guide.
+  `{"schema_version":1,"tool":"screen.grim","program":"grim","command":"grim","args":[],"exit_code":0,"ok":true,"stdout":"fixture","stderr":""}`.
+  Output and exit code depend on the fake program. A nonzero fake exit
+  returns `ok=false` and `error_code=EXIT_NONZERO`. Such a fixture proves
+  argument/response plumbing only, not capture. Do not create or execute the
+  fake as part of reading this guide.
 * The existing `missing_program_errors_by_name` unit test overrides the
   ShareX command with a deliberately nonexistent program and expects a
   named missing-program error. It is an error-path fixture, not a screenshot.
@@ -182,8 +187,10 @@ The following are proposed future procedures, not actions already performed.
 ## Diagnosis, consent and privacy
 
 `APPROVAL_REQUIRED` means stop and obtain task-specific user approval;
-unknown tool and approval map to MCP invalid parameters. Missing executable
-reports its name and override, other spawn errors map to MCP internal errors.
+unknown tool and approval map to MCP invalid parameters. A missing or
+unusable executable returns a structured MCP error (`isError: true`) with
+`NOT_CONFIGURED` and the original message. Other spawn errors map to MCP
+internal errors.
 First check the exact execution host, catalog entry, PATH or override, then
 the child exit and redacted stderr. A missing browser binary, unavailable
 display or denied capture permission can be an upstream error even when the

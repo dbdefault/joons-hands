@@ -15,7 +15,7 @@
   "tools": [
     {
       "category": "Hands/Computer",
-      "description": "Cua background computer control.",
+      "description": "Cua background computer control. Requires Cua on the selected PC; call hands.programs first.",
       "id": "hands.cua",
       "metadata_only": true,
       "input_schema": {
@@ -38,7 +38,7 @@
     },
     {
       "category": "Hands/Computer",
-      "description": "OpenDive desktop control.",
+      "description": "OpenDive desktop control. Requires OpenDive on the selected PC; call hands.programs first.",
       "id": "hands.opendive",
       "metadata_only": true,
       "input_schema": {
@@ -61,7 +61,7 @@
     },
     {
       "category": "Hands/Computer",
-      "description": "Agent-S desktop GUI agent.",
+      "description": "Agent-S desktop GUI agent. Requires Agent-S on the selected PC; call hands.programs first.",
       "id": "hands.agent_s",
       "metadata_only": true,
       "input_schema": {
@@ -84,7 +84,7 @@
     },
     {
       "category": "Hands/Computer",
-      "description": "Windows-MCP UI automation.",
+      "description": "Windows-MCP UI automation. Windows hosts only. Call hands.programs on the same PC first.",
       "id": "hands.windows_mcp",
       "metadata_only": true,
       "input_schema": {
@@ -107,7 +107,7 @@
     },
     {
       "category": "Hands/Computer",
-      "description": "NexusWindows UI automation.",
+      "description": "NexusWindows UI automation. Windows hosts only. --help may print an MCP tool list; a nonzero exit is an error.",
       "id": "hands.nexus",
       "metadata_only": true,
       "input_schema": {
@@ -153,7 +153,7 @@
     },
     {
       "category": "Hands/Browser",
-      "description": "Chrome DevTools MCP.",
+      "description": "Chrome DevTools MCP. Requires chrome-devtools-mcp on the selected PC; call hands.programs first.",
       "id": "browser.devtools_mcp",
       "metadata_only": true,
       "input_schema": {
@@ -199,7 +199,7 @@
     },
     {
       "category": "Hands/Browser",
-      "description": "Browser Use agent.",
+      "description": "Browser Use agent. Requires browser-use on the selected PC; call hands.programs first.",
       "id": "browser.browser_use",
       "metadata_only": true,
       "input_schema": {
@@ -222,7 +222,7 @@
     },
     {
       "category": "Hands/Browser",
-      "description": "Stagehand browser SDK.",
+      "description": "Stagehand browser SDK. Requires stagehand on the selected PC; call hands.programs first.",
       "id": "browser.stagehand",
       "metadata_only": true,
       "input_schema": {
@@ -245,7 +245,7 @@
     },
     {
       "category": "Hands/Browser",
-      "description": "Skyvern browser RPA.",
+      "description": "Skyvern browser RPA. Requires skyvern on the selected PC; call hands.programs first.",
       "id": "browser.skyvern",
       "metadata_only": true,
       "input_schema": {
@@ -268,7 +268,7 @@
     },
     {
       "category": "Hands/Browser",
-      "description": "Nanobrowser in-Chrome agent.",
+      "description": "Nanobrowser in-Chrome agent. Requires nanobrowser on the selected PC; call hands.programs first.",
       "id": "browser.nanobrowser",
       "metadata_only": true,
       "input_schema": {
@@ -291,7 +291,7 @@
     },
     {
       "category": "Hands/Headless",
-      "description": "Lightpanda runs one command and waits for exit. Use fetch for page output. A long-running serve command cannot return a reusable CDP session through this tool.",
+      "description": "Lightpanda runs one command and waits for exit. Use fetch for page output. A long-running serve command cannot return a reusable CDP session through this tool. Requires lightpanda on the selected PC; call hands.programs first.",
       "id": "browser.lightpanda",
       "metadata_only": true,
       "input_schema": {
@@ -314,7 +314,7 @@
     },
     {
       "category": "Hands/Headless",
-      "description": "Steel Browser API.",
+      "description": "Steel Browser API. Requires steel-browser on the selected PC; call hands.programs first.",
       "id": "browser.steel",
       "metadata_only": true,
       "input_schema": {
@@ -360,7 +360,7 @@
     },
     {
       "category": "Hands/Screenshot",
-      "description": "ShareX can save or share a screenshot using configured tasks. Confirm the destination and obtain approval.",
+      "description": "ShareX can save or share a screenshot using configured tasks. Windows GUI program; --help may not print console help. Confirm the destination and obtain approval.",
       "id": "screen.sharex",
       "metadata_only": true,
       "input_schema": {
@@ -521,8 +521,26 @@
     },
     {
       "category": "Hands/Screenshot",
-      "description": "Screen capture requires an external xcap CLI.",
-      "id": "screen.xcap"
+      "description": "Screen capture requires an external xcap CLI. May save a file. Confirm the destination and obtain approval. Call hands.programs on the same PC first.",
+      "id": "screen.xcap",
+      "metadata_only": true,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
     },
     {
       "category": "Hands/Computer",

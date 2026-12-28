@@ -15,8 +15,10 @@ JOONS 3.0 module for browser control, computer control, and
 screenshots. Every pure open-source program is exposed as its
 own MCP tool and called as-is: no merging, no ranking, no
 custom judgment code. The raw exit code is preserved. Each output stream contains up to
-200,000 decoded characters. Check `truncated` before relying on complete
-output. Nonzero Aside exits are marked as MCP errors.
+32,768 decoded characters. Check `truncated` before relying on complete
+output. Any nonzero exit is marked as an MCP error. A missing or unusable
+program returns `NOT_CONFIGURED` with the original reason. Calls time out
+after 120 seconds if the wrapped program does not exit.
 
 ## Tools
 
@@ -38,6 +40,12 @@ runs until stopped and requires a separate client. Hands returns no session hand
 Screenshot: `screen.sharex`, `screen.flameshot` (Windows),
 `screen.grim`, `screen.scrot`, `screen.maim` (Linux),
 `screen.shot_scraper`, `screen.playwright`, `screen.xcap`.
+
+A listed tool is not proof that the program is installed on every host.
+Call `hands.programs` on the selected PC before relying on a wrapper.
+Windows-oriented tools (`hands.windows_mcp`, `hands.nexus`, `screen.sharex`)
+need a Windows session. `screen.grim` needs Linux Wayland; `screen.scrot`
+and `screen.maim` need Linux X11.
 
 ## Rules
 

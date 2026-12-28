@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 EXE = "joons-hands.exe" if os.name == "nt" else "joons-hands"
 BIN = Path(os.getenv("HANDS_TEST_BINARY", ROOT / "target" / "release" / EXE)).resolve()
 SAVING = {"screen.flameshot", "screen.sharex", "screen.shot_scraper",
-          "screen.grim", "screen.maim", "screen.scrot", "screen.playwright"}
+          "screen.grim", "screen.maim", "screen.scrot", "screen.playwright",
+          "screen.xcap"}
 
 
 def rpc(proc, method, params, ident=None):
@@ -45,6 +46,8 @@ def test_server():
         env["JOONS_HANDS_ASIDE_CMD"] = sys.executable
         env["JOONS_HANDS_PLAYWRIGHT_SHOT_CMD"] = ""
         env["JOONS_HANDS_PLAYWRIGHT_CMD"] = sys.executable
+        env["JOONS_HANDS_GRIM_CMD"] = sys.executable
+        env["JOONS_HANDS_NEXUS_CMD"] = sys.executable
         with subprocess.Popen([BIN, "serve"], env=env, cwd=tmp, text=True,
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
             rpc(proc, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
@@ -86,7 +89,8 @@ def test_server():
                 assert result["error"]["code"] == -32602, result
             # Stand in for the upstream program with this Python interpreter.
             for name, code in (("browser.aside", 0), ("browser.aside", 2),
-                               ("screen.playwright", 0)):
+                               ("screen.playwright", 0), ("screen.playwright", 1),
+                               ("screen.grim", 1), ("hands.nexus", 1)):
                 fixture = f"import sys; print('fixture'); sys.exit({code})"
                 result = rpc(proc, "tools/call", {"name": name, "arguments": {
                     "confirm": True, "args": ["-I", "-c", fixture]}}, 5)["result"]
@@ -97,10 +101,22 @@ def test_server():
                 if code:
                     assert data["ok"] is False and data["status"] == "failed"
                     assert data["error_code"] == "EXIT_NONZERO"
+                else:
+                    assert data["ok"] is True
+            missing = rpc(proc, "tools/call", {"name": "browser.steel",
+                          "arguments": {"confirm": True, "args": ["--help"]}}, 6)
+            assert "error" not in missing, missing
+            failed = missing["result"]
+            assert failed.get("isError") is True
+            body = failed["structuredContent"]
+            assert body["ok"] is False and body["error_code"] == "NOT_CONFIGURED"
+            assert body["reason_code"] == "EXECUTABLE_NOT_FOUND"
+            assert "Steel Browser" in body["message"]
+            assert "hands.programs" in body["message"]
             proc.stdin.close()
             assert proc.wait(timeout=10) == 0
         assert not list(Path(tmp).iterdir())
-    print(f"Hands: 23 wrapper contracts and a read-only program lookup, {len(SAVING)} approval gates, 5 invalid inputs, 3 process fixtures")
+    print(f"Hands: 23 wrapper contracts and a read-only program lookup, {len(SAVING)} approval gates, 5 invalid inputs, 6 process fixtures, 1 missing-program fixture")
 
 
 def test_lookup():
@@ -158,9 +174,16 @@ def test_lookup():
             target.unlink()
             assert lookup(proc, {})["result"]["structuredContent"]["tools"]["hands.windows_mcp"]["status"] == "missing"
             # Missing tools must still require approval before an attempted launch.
-            for confirm, expected in [(False, "APPROVAL_REQUIRED"), (True, "hands.programs")]:
-                failure = rpc(proc, "tools/call", {"name": "hands.cua", "arguments": {"confirm": confirm}}, 5)
-                assert expected in failure["error"]["message"]
+            denied = rpc(proc, "tools/call", {"name": "hands.cua", "arguments": {"confirm": False}}, 5)
+            assert "APPROVAL_REQUIRED" in denied["error"]["message"]
+            missing = rpc(proc, "tools/call", {"name": "hands.cua", "arguments": {"confirm": True}}, 5)
+            assert "error" not in missing, missing
+            failed = missing["result"]
+            assert failed.get("isError") is True
+            body = failed["structuredContent"]
+            assert body["error_code"] == "NOT_CONFIGURED"
+            assert body["reason_code"] == "EXECUTABLE_NOT_FOUND"
+            assert "hands.programs" in body["message"]
             assert not marker.exists()
             proc.stdin.close()
             assert proc.wait(timeout=10) == 0

@@ -20,11 +20,36 @@ pub(crate) fn command(p: &Program) -> (String, Option<&'static str>) {
     (p.command.to_owned(), None)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum LauncherStatus {
+    Found,
+    Missing,
+    Unusable,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 enum Status {
     Found,
     Missing,
     Unusable,
+}
+
+impl From<Status> for LauncherStatus {
+    fn from(status: Status) -> Self {
+        match status {
+            Status::Found => Self::Found,
+            Status::Missing => Self::Missing,
+            Status::Unusable => Self::Unusable,
+        }
+    }
+}
+
+/// Same lookup as `hands.programs`, used to fail a launch with the known
+/// missing/unusable reason instead of a generic spawn error.
+pub(crate) fn launcher_status(p: &Program) -> LauncherStatus {
+    let dirs = directories();
+    let (name, _) = command(p);
+    locate(&dirs, &name).into()
 }
 
 fn inspect(path: &Path) -> Status {

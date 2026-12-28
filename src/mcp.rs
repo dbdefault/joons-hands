@@ -126,9 +126,17 @@ impl ServerHandler for HandsServer {
         {
             return Ok(CallToolResult::structured(probe).into());
         }
-        let value = tools::run(request.name.as_ref(), &args, confirm)
-            .await
-            .map_err(map_err)?;
+        let value = match tools::run(request.name.as_ref(), &args, confirm).await {
+            Ok(value) => value,
+            Err(err) => {
+                if let Some(program) = tools::program(request.name.as_ref())
+                    && let Some(payload) = err.structured_failure(program.tool, program.name)
+                {
+                    return Ok(CallToolResult::structured_error(payload).into());
+                }
+                return Err(map_err(err));
+            }
+        };
         let response = if value.get("ok") == Some(&Value::Bool(false)) {
             CallToolResult::structured_error(value)
         } else {
