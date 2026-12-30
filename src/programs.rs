@@ -17,6 +17,15 @@ pub(crate) fn command(p: &Program) -> (String, Option<&'static str>) {
             return (value, Some(key));
         }
     }
+    #[cfg(windows)]
+    if p.tool == "hands.deskdive"
+        && let Some(local) = env::var_os("LOCALAPPDATA").map(PathBuf::from)
+    {
+        let candidate = local.join("Programs").join("DeskDive").join("deskdive.exe");
+        if candidate.is_file() {
+            return (candidate.to_string_lossy().into_owned(), None);
+        }
+    }
     (p.command.to_owned(), None)
 }
 

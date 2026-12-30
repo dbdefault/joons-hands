@@ -47,6 +47,14 @@ pub const PROGRAMS: &[Program] = &[
         read_only: false,
     },
     Program {
+        tool: "hands.deskdive",
+        name: "DeskDive",
+        command: "deskdive",
+        env_key: "JOONS_HANDS_DESKDIVE_CMD",
+        description: "Native Rust Computer Use and desktop control via DeskDive (doctor --json, self-check, events --jsonl, capture, OCR, input, stdio MCP). Physical-input pause and local Confirm gates remain enforced; pass confirm=true.",
+        read_only: false,
+    },
+    Program {
         tool: "hands.agent_s",
         name: "Agent-S",
         command: "agent-s",
@@ -286,12 +294,15 @@ pub async fn run(tool: &str, args: &[String], confirm: bool) -> Result<Value, Ha
     }
     validate_args(p, args)?;
     let (command, _) = crate::programs::command(p);
-    let mut child = Command::new(&command)
-        .args(args)
+    let mut cmd = Command::new(&command);
+    cmd.args(args)
         .stdin(Stdio::null())
         .kill_on_drop(true)
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stderr(Stdio::piped());
+    #[cfg(windows)]
+    cmd.creation_flags(0x0800_0000);
+    let mut child = cmd
         .spawn()
         .map_err(|e| {
             if e.kind() == std::io::ErrorKind::NotFound {
@@ -318,7 +329,7 @@ pub async fn run(tool: &str, args: &[String], confirm: bool) -> Result<Value, Ha
     });
     // Preserve raw exit_code and mark non-zero browser.aside exits as failures
     // so MCP gateways surface them as errors instead of silent successes.
-    if p.tool == "browser.aside" && !status.success() {
+    if (p.tool == "browser.aside" || p.tool == "hands.deskdive") && !status.success() {
         payload["ok"] = json!(false);
         payload["status"] = json!("failed");
         payload["error_code"] = json!("EXIT_NONZERO");
@@ -341,8 +352,9 @@ mod tests {
 
     #[test]
     fn catalog_covers_all_programs() {
-        assert_eq!(PROGRAMS.len(), 23);
+        assert_eq!(PROGRAMS.len(), 24);
         assert!(program("hands.cua").is_some());
+        assert!(program("hands.deskdive").is_some());
         assert!(program("screen.sharex").is_some());
     }
 
@@ -371,6 +383,10 @@ mod tests {
             assert!(err.to_string().contains("APPROVAL_REQUIRED"));
         }
         let err = run("hands.cua", &[], false).await.unwrap_err();
+        assert!(err.to_string().contains("APPROVAL_REQUIRED"));
+        let err = run("hands.deskdive", &["doctor".into(), "--json".into()], false)
+            .await
+            .unwrap_err();
         assert!(err.to_string().contains("APPROVAL_REQUIRED"));
     }
 

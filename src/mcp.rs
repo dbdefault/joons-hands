@@ -198,12 +198,13 @@ mod tests {
         };
         unsafe { std::env::remove_var(KEY) };
         let default = HandsServer.tools();
-        assert_eq!(default.len(), 24);
+        assert_eq!(default.len(), 25);
         let names = |tools: &[Tool]| -> Vec<String> {
             tools.iter().map(|tool| tool.name.to_string()).collect()
         };
         let default_names = names(&default);
         assert!(default_names.contains(&"hands.programs".to_string()));
+        assert!(default_names.contains(&"hands.deskdive".to_string()));
         for name in UNAVAILABLE {
             assert!(default_names.contains(&name.to_string()), "{name}");
         }
@@ -217,7 +218,7 @@ mod tests {
             )
         };
         let filtered = names(&HandsServer.tools());
-        assert_eq!(filtered.len(), 15);
+        assert_eq!(filtered.len(), 16);
         for name in UNAVAILABLE {
             assert!(!filtered.contains(&name.to_string()), "{name}");
         }
