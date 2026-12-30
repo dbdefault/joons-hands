@@ -3,13 +3,23 @@
 Maintainers: see the [standalone maintenance guide](MAINTENANCE.md).
 First diagnostic: `joons-hands list` prints the wrapper catalog without
 starting a browser, taking a screenshot, or controlling the desktop.
+To check the 23 program entries on one host, use `joons-hands programs` or
+call the read-only MCP tool `hands.programs` with `{}` on that host.
+`found` means the file was located. `missing` means no candidate was found.
+`unusable` indicates an inaccessible entry, a directory, or a failed
+Linux execute-permission check. Fix the indicated override or PATH and
+check again. This does not launch anything, test browser dependencies,
+verify desktop access, or grant permission to run another tool.
 
 JOONS 3.0 module for browser control, computer control, and
 screenshots. Every pure open-source program is exposed as its
 own MCP tool and called as-is: no merging, no ranking, no
 custom judgment code. The raw exit code is preserved. Each output stream contains up to
 200,000 decoded characters. Check `truncated` before relying on complete
-output. Nonzero Aside exits are marked as MCP errors.
+output. Nonzero Aside exits are marked as MCP errors. Output is not parsed
+to reclassify a CLI that exits 0 despite printing an error. Empty or
+whitespace-only `browser.lightpanda` arguments return `INVALID_ARGUMENTS`
+without launching it.
 
 ## Tools
 
@@ -24,6 +34,10 @@ Browser: `browser.playwright_mcp`, `browser.devtools_mcp`,
 Headless server browser: `browser.lightpanda`, `browser.steel`,
 `browser.playwright_headless`.
 
+For `browser.lightpanda`, choose a finite `fetch` command. The wrapper waits for
+exit and returns captured output. Lightpanda's [CDP server](https://github.com/lightpanda-io/browser#start-a-cdp-server)
+runs until stopped and requires a separate client. Hands returns no session handle.
+
 Screenshot: `screen.sharex`, `screen.flameshot` (Windows),
 `screen.grim`, `screen.scrot`, `screen.maim` (Linux),
 `screen.shot_scraper`, `screen.playwright`, `screen.xcap`.
@@ -36,6 +50,9 @@ Screenshot: `screen.sharex`, `screen.flameshot` (Windows),
   string.
 - A missing program errors by name. Set
   `JOONS_HANDS_<NAME>_CMD` to its path if it is not on PATH.
+- Set `JOONS_HANDS_DISABLED_TOOLS` to a comma-separated list of tool
+  names (for example `browser.browser_use,screen.xcap`) to hide them
+  from MCP `tools/list`. Unset or empty keeps the full catalog.
 - Installing the pure programs is out of scope for this module.
 
 ## Playwright setup
@@ -60,13 +77,15 @@ call only in an approved test environment. When the screenshot override
 is empty or unset, the wrapper tries the general Playwright override first.
 The screenshot CLI accepts separate arguments such as
 `["screenshot", "<url>", "<out.png>"]`. Confirm the destination before
-approving Playwright, grim, scrot or maim captures.
+approving Playwright, grim, scrot, maim, Flameshot or shot-scraper captures.
+For ShareX, check the configured post-capture tasks and any upload destination
+before giving approval.
 
 ## Usage
 
 ```
 joons-hands list
-joons-hands run screen.flameshot -- full -p shot.png
+joons-hands run screen.flameshot --confirm -- full --path ./captures
 joons-hands run hands.cua --confirm -- <args>
 joons-hands serve   # MCP over stdio
 ```

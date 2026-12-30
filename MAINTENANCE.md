@@ -4,12 +4,20 @@
 
 `joons-hands list` prints the local catalog without launching a browser,
 capturing a screen or controlling a desktop. It is not an installation or
-capability check. See [README](README.md), [AGENTS](AGENTS.md), and
+capability check. Use `joons-hands programs` or call `hands.programs` on the
+selected host for a fresh, read-only file lookup of the 23 wrappers. The
+report includes static names and the name of any override variable in use.
+It omits search paths and configured values. Windows lookup checks files,
+including the default .exe suffix. Linux checks effective execute permission.
+An entry may still fail at runtime. For example, the underlying driver or
+interactive session might be missing. The lookup accepts no user-supplied
+paths. It tolerates the ignored boolean `confirm` supplied by some gateways.
+See [README](README.md), [AGENTS](AGENTS.md), and
 [STANDARD](STANDARD.md).
 
 ## Architecture and dependencies
 
-[`src/main.rs`](src/main.rs) implements `list`, `run` and stdio `serve`;
+[`src/main.rs`](src/main.rs) implements `list`, `programs`, `run` and stdio `serve`;
 [`src/mcp.rs`](src/mcp.rs) supplies schemas, tool annotations and MCP
 dispatch; [`src/tools.rs`](src/tools.rs), especially `PROGRAMS` and `run`,
 launches each independent external executable with individual argv entries
@@ -24,7 +32,7 @@ every external program supports both.
 
 ## Tool inventory and arguments
 
-All tools have optional MCP `args` (array of strings) and `confirm` (boolean),
+The 23 wrappers have optional MCP `args` (array of strings) and `confirm` (boolean),
 with no extra properties. CLI uses `run TOOL [--confirm] -- ARGS`.
 Each row passes args directly to the named executable, with no fixed
 subcommand; check the installed program's own interface and version.
@@ -49,16 +57,16 @@ filesystem writes, network traffic or privacy impact.
 | `browser.lightpanda` | `lightpanda` | `LIGHTPANDA` | approval |
 | `browser.steel` | `steel-browser` | `STEEL` | approval |
 | `browser.playwright_headless` | `playwright` | `PLAYWRIGHT` | approval |
-| `screen.sharex` | `ShareX` | `SHAREX` | R |
-| `screen.flameshot` | `flameshot` | `FLAMESHOT` | R |
+| `screen.sharex` | `ShareX` | `SHAREX` | approval |
+| `screen.flameshot` | `flameshot` | `FLAMESHOT` | approval |
 | `screen.grim` | `grim` | `GRIM` | approval |
 | `screen.scrot` | `scrot` | `SCROT` | approval |
 | `screen.maim` | `maim` | `MAIM` | approval |
-| `screen.shot_scraper` | `shot-scraper` | `SHOT_SCRAPER` | R |
+| `screen.shot_scraper` | `shot-scraper` | `SHOT_SCRAPER` | approval |
 | `screen.playwright` | `playwright` | `PLAYWRIGHT_SHOT` | approval |
 | `screen.xcap` | `xcap` | `XCAP` | R |
 
-Playwright screenshots and Linux grim, scrot and maim can save files. Even without arguments scrot may create an output file. Confirm the intended destination before approving a capture.
+Flameshot, ShareX, shot-scraper, Playwright, grim, scrot and maim can save files. Check ShareX post-capture tasks for uploads. Even without arguments scrot may create an output file. Confirm the intended destination before approving a capture.
 
 ShareX, Windows-MCP and Nexus are Windows-oriented; grim expects a Linux
 Wayland session, scrot and maim X11. Other programs have their own platform,
@@ -116,7 +124,13 @@ The structured result contains `schema_version`, `tool`, `program`, `command`,
 `error_code=EXIT_NONZERO` and an MCP error. Output is decoded with lossy UTF-8,
 so binary output is not preserved. A child nonzero exit is returned in the
 result rather than necessarily making the wrapper CLI fail; inspect
-`exit_code`. No wrapper timeout is configured and stdin is closed: servers
+`exit_code`. The wrapper reports the child's real exit code and does not parse
+output to reclassify an exit-zero CLI. Some upstream programs print an
+error but exit 0 (for example Flameshot's `flameshot: error:` on stderr,
+chrome-devtools-mcp's `Unknown arguments:` on stderr, and Aside REPL
+`SyntaxError` on stdout), so those calls keep `exit_code: 0` here. Empty or
+whitespace-only arguments to `browser.lightpanda` are rejected before launch
+with `INVALID_ARGUMENTS`. No wrapper timeout is configured and stdin is closed: servers
 that expect interactive stdin or run indefinitely may exit or hang.
 
 ### Concrete synthetic inputs and response excerpts

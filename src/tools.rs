@@ -8,8 +8,12 @@ use tokio::process::Command;
 pub enum HandsError {
     #[error("APPROVAL_REQUIRED: {0} changes state; pass confirm=true after user approval")]
     ApprovalRequired(String),
-    #[error("{0} is not installed or not on PATH (set {1} to its path)")]
+    #[error(
+        "{0} is not installed or not on PATH (set {1} to its path). Check hands.programs on the same PC."
+    )]
     NotInstalled(String, String),
+    #[error("INVALID_ARGUMENTS: {0}")]
+    InvalidArguments(String),
     #[error("unknown tool: {0}")]
     UnknownTool(String),
     #[error("io error: {0}")]
@@ -127,7 +131,7 @@ pub const PROGRAMS: &[Program] = &[
         name: "Lightpanda",
         command: "lightpanda",
         env_key: "JOONS_HANDS_LIGHTPANDA_CMD",
-        description: "Headless server browser Lightpanda; use serve for CDP server mode or fetch for page output mode.",
+        description: "Lightpanda runs one command and waits for exit. Use fetch for page output. A long-running serve command cannot return a reusable CDP session through this tool.",
         read_only: false,
     },
     Program {
@@ -151,16 +155,16 @@ pub const PROGRAMS: &[Program] = &[
         name: "ShareX",
         command: "ShareX",
         env_key: "JOONS_HANDS_SHAREX_CMD",
-        description: "Screenshot with ShareX (Windows).",
-        read_only: true,
+        description: "ShareX can save or share a screenshot using configured tasks. Confirm the destination and obtain approval.",
+        read_only: false,
     },
     Program {
         tool: "screen.flameshot",
         name: "Flameshot",
         command: "flameshot",
         env_key: "JOONS_HANDS_FLAMESHOT_CMD",
-        description: "Screenshot with Flameshot.",
-        read_only: true,
+        description: "Flameshot can save a screenshot. Confirm the destination and obtain approval.",
+        read_only: false,
     },
     Program {
         tool: "screen.grim",
@@ -191,8 +195,8 @@ pub const PROGRAMS: &[Program] = &[
         name: "shot-scraper",
         command: "shot-scraper",
         env_key: "JOONS_HANDS_SHOT_SCRAPER_CMD",
-        description: "Web page screenshot with shot-scraper.",
-        read_only: true,
+        description: "shot-scraper can save a page screenshot. Confirm the output path and obtain approval.",
+        read_only: false,
     },
     Program {
         tool: "screen.playwright",
@@ -241,21 +245,47 @@ fn bytes_to_capped_string(bytes: Vec<u8>) -> (String, bool) {
     }
 }
 
+fn validate_args(p: &Program, args: &[String]) -> Result<(), HandsError> {
+    if p.tool == "browser.lightpanda"
+        && let Some(index) = args.iter().position(|arg| arg.trim().is_empty())
+    {
+        return Err(HandsError::InvalidArguments(format!(
+            "{} argument {index} is empty; pass a lightpanda command such as fetch and a URL",
+            p.name
+        )));
+    }
+    Ok(())
+}
+
+/// shot-scraper writes progress logs such as `- navigating to ...` before the
+/// real exception; surface the error line instead of the progress log.
+fn shot_scraper_error_summary(stderr: &str) -> String {
+    let lines: Vec<&str> = stderr
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .collect();
+    let is_progress = |line: &&str| {
+        line.starts_with("- ") || line.starts_with("Traceback (most recent call last)")
+    };
+    lines
+        .iter()
+        .rev()
+        .find(|line| !is_progress(line))
+        .or_else(|| lines.last())
+        .map_or_else(
+            || "shot-scraper failed without error output".to_string(),
+            |line| (*line).to_string(),
+        )
+}
+
 pub async fn run(tool: &str, args: &[String], confirm: bool) -> Result<Value, HandsError> {
     let p = program(tool).ok_or_else(|| HandsError::UnknownTool(tool.to_string()))?;
     if !p.read_only && !confirm {
         return Err(HandsError::ApprovalRequired(p.name.to_string()));
     }
-    let command = std::env::var(p.env_key)
-        .ok()
-        .filter(|v| !v.is_empty())
-        .or_else(|| {
-            (p.tool == "screen.playwright")
-                .then(|| std::env::var("JOONS_HANDS_PLAYWRIGHT_CMD").ok())
-                .flatten()
-                .filter(|v| !v.is_empty())
-        })
-        .unwrap_or_else(|| p.command.to_string());
+    validate_args(p, args)?;
+    let (command, _) = crate::programs::command(p);
     let mut child = Command::new(&command)
         .args(args)
         .stdin(Stdio::null())
@@ -293,6 +323,15 @@ pub async fn run(tool: &str, args: &[String], confirm: bool) -> Result<Value, Ha
         payload["status"] = json!("failed");
         payload["error_code"] = json!("EXIT_NONZERO");
     }
+    if p.tool == "screen.shot_scraper" && !status.success() {
+        let summary = shot_scraper_error_summary(&stderr);
+        payload["ok"] = json!(false);
+        payload["status"] = json!("failed");
+        payload["error_code"] = json!("NON_ZERO_EXIT");
+        payload["reason_code"] = json!("NON_ZERO_EXIT");
+        payload["error_summary"] = json!(summary);
+        payload["message"] = json!(summary);
+    }
     Ok(payload)
 }
 
@@ -307,9 +346,21 @@ mod tests {
         assert!(program("screen.sharex").is_some());
     }
 
+    #[test]
+    fn lightpanda_documents_one_shot_execution() {
+        let tool = program("browser.lightpanda").unwrap();
+        assert!(!tool.read_only);
+        for hint in ["fetch", "waits for exit", "serve", "reusable CDP"] {
+            assert!(tool.description.contains(hint), "{hint}");
+        }
+    }
+
     #[tokio::test]
     async fn mutating_tool_requires_approval() {
         for tool in [
+            "screen.flameshot",
+            "screen.sharex",
+            "screen.shot_scraper",
             "screen.grim",
             "screen.maim",
             "screen.scrot",
@@ -345,7 +396,39 @@ mod tests {
     #[tokio::test]
     async fn missing_program_errors_by_name() {
         unsafe { std::env::set_var("JOONS_HANDS_SHAREX_CMD", "joons-hands-no-such-program-xyz") };
-        let err = run("screen.sharex", &[], false).await.unwrap_err();
+        let err = run("screen.sharex", &[], true).await.unwrap_err();
         assert!(err.to_string().contains("ShareX"));
+    }
+
+    #[test]
+    fn shot_scraper_summary_skips_progress_lines() {
+        let stderr = concat!(
+            "- navigating to \"http://zzqq-nonexistent.invalid/\", waiting until \"load\"\n",
+            "Traceback (most recent call last):\n",
+            "  File \"shot_scraper/cli.py\", line 123, in shot\n",
+            "playwright._impl._errors.Error: net::ERR_NAME_NOT_RESOLVED at http://zzqq-nonexistent.invalid/\n"
+        );
+        let summary = shot_scraper_error_summary(stderr);
+        assert!(summary.contains("net::ERR_NAME_NOT_RESOLVED"), "{summary}");
+        assert!(!summary.contains("- navigating to"), "{summary}");
+        assert_eq!(
+            shot_scraper_error_summary("- navigating to \"http://x.invalid/\""),
+            "- navigating to \"http://x.invalid/\""
+        );
+        assert_eq!(
+            shot_scraper_error_summary(""),
+            "shot-scraper failed without error output"
+        );
+    }
+
+    #[tokio::test]
+    async fn lightpanda_rejects_empty_arguments_before_launch() {
+        for args in ["", "   "] {
+            let err = run("browser.lightpanda", &[args.to_string()], true)
+                .await
+                .unwrap_err();
+            assert!(matches!(err, HandsError::InvalidArguments(_)));
+            assert!(err.to_string().starts_with("INVALID_ARGUMENTS:"));
+        }
     }
 }

@@ -7,6 +7,7 @@
 //! (confirm=true). A missing program errors by name.
 
 pub mod mcp;
+pub mod programs;
 pub mod tools;
 
 pub const PRODUCT: &str = "JOONS 3.0";
