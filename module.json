@@ -61,6 +61,29 @@
     },
     {
       "category": "Hands/Computer",
+      "description": "Native Rust Computer Use and desktop control via DeskDive (doctor --json, self-check, events --jsonl, capture, OCR, input, stdio MCP). Physical-input pause and local Confirm gates remain enforced.",
+      "id": "hands.deskdive",
+      "metadata_only": true,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "category": "Hands/Computer",
       "description": "Agent-S desktop GUI agent.",
       "id": "hands.agent_s",
       "metadata_only": true,

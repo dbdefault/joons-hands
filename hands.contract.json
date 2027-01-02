@@ -49,6 +49,28 @@
       }
     },
     {
+      "tool": "hands.deskdive",
+      "metadata_only": true,
+      "arguments": {},
+      "schema": {
+        "type": "object",
+        "properties": {
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments passed to the pure program, one by one"
+          },
+          "confirm": {
+            "type": "boolean",
+            "description": "User approval for state-changing tools"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
       "tool": "hands.agent_s",
       "metadata_only": true,
       "arguments": {},

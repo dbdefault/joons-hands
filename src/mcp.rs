@@ -90,6 +90,19 @@ fn map_err(e: HandsError) -> ErrorData {
     }
 }
 
+fn to_call_tool_result(value: Value) -> CallToolResult {
+    let failed = value.get("ok") == Some(&Value::Bool(false))
+        || value.get("status") == Some(&Value::String("failed".to_string()))
+        || value
+            .get("exit_code")
+            .is_some_and(|code| !code.is_null() && code.as_i64() != Some(0));
+    if failed {
+        CallToolResult::structured_error(value)
+    } else {
+        CallToolResult::structured(value)
+    }
+}
+
 impl ServerHandler for HandsServer {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
@@ -136,12 +149,7 @@ impl ServerHandler for HandsServer {
         let value = tools::run(request.name.as_ref(), &args, confirm)
             .await
             .map_err(map_err)?;
-        let response = if value.get("ok") == Some(&Value::Bool(false)) {
-            CallToolResult::structured_error(value)
-        } else {
-            CallToolResult::structured(value)
-        };
-        Ok(response.into())
+        Ok(to_call_tool_result(value).into())
     }
 }
 
@@ -224,5 +232,51 @@ mod tests {
         }
         assert!(filtered.contains(&"hands.programs".to_string()));
         assert!(filtered.contains(&"browser.playwright_mcp".to_string()));
+    }
+
+    #[tokio::test]
+    async fn nonzero_exit_surfaces_is_error_and_preserves_exit_code() {
+        const KEY: &str = "JOONS_HANDS_FLAMESHOT_CMD";
+        let _restore = EnvRestore {
+            key: KEY,
+            value: std::env::var_os(KEY),
+        };
+        let (cmd, args): (&str, Vec<String>) = if cfg!(windows) {
+            ("cmd", vec!["/C".into(), "echo out& echo err 1>&2& exit 7".into()])
+        } else {
+            ("sh", vec!["-c".into(), "echo out; echo err >&2; exit 7".into()])
+        };
+        unsafe { std::env::set_var(KEY, cmd) };
+        let value = tools::run("screen.flameshot", &args, true).await.unwrap();
+        assert_eq!(value["ok"], false);
+        assert_eq!(value["status"], "failed");
+        assert_eq!(value["exit_code"], 7);
+        assert!(value["stdout"].as_str().unwrap_or("").contains("out"));
+        assert!(value["stderr"].as_str().unwrap_or("").contains("err"));
+        let res = to_call_tool_result(value);
+        assert_eq!(res.is_error, Some(true));
+        let structured = res.structured_content.unwrap();
+        assert_eq!(structured["exit_code"], 7);
+    }
+
+    #[test]
+    fn manifest_and_contract_include_deskdive_25_tools() {
+        let manifest: Value = serde_json::from_str(include_str!("../module.json")).unwrap();
+        let contract: Value = serde_json::from_str(include_str!("../hands.contract.json")).unwrap();
+        let m_tools = manifest["tools"].as_array().unwrap();
+        let c_tools = contract["contracts"].as_array().unwrap();
+        assert_eq!(m_tools.len(), 25);
+        assert_eq!(c_tools.len(), 25);
+        assert_eq!(HandsServer.tools().len(), 25);
+        assert!(
+            m_tools
+                .iter()
+                .any(|t| t["id"] == "hands.deskdive" && t["metadata_only"] == true)
+        );
+        assert!(
+            c_tools
+                .iter()
+                .any(|t| t["tool"] == "hands.deskdive" && t["metadata_only"] == true)
+        );
     }
 }
